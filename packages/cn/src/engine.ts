@@ -223,9 +223,13 @@ export const createEngine = (
   })
 
   const lengthUnitRegex =
-    /\d+(%|px|r?em|[sdl]?v([hwib]|min|max)|pt|pc|in|cm|mm|cap|ch|ex|r?lh|cq(w|h|i|b|min|max))|\b(calc|min|max|clamp)\(.+\)|^0$/
+    /\d+(%|px|r?em|[sdl]?v([hwib]|min|max)|pt|pc|in|cm|mm|Q|cap|ch|ex|r?lh|cq(w|h|i|b|min|max))|\b(calc|min|max|clamp)\(.+\)|^--spacing\(.+\)|^0$/
+  const fontRelativeLengthRegex =
+    /^[+-]?(?:\d*\.)?\d+(?:[eE][+-]?\d+)?(?:r?ic|r(?:cap|ch|ex))$/
   const colorFunctionRegex =
-    /^(rgba?|hsla?|hwb|(ok)?(lab|lch)|color-mix)\(.+\)$/
+    /^(rgba?|hsla?|hwb|(ok)?(lab|lch)|color-mix|color|light-dark|contrast-color|device-cmyk|--alpha)\(.+\)$/i
+  const maskPositionRegex =
+    /^(?:_*[+-]?(?:\d|\.\d)|[\w-]+\(|_*(?:inherit|initial|revert(?:-layer)?|unset)_*$)/i
   const shadowRegex =
     /^(inset_)?-?((\d+)?\.?(\d+)[a-z]+|0)_-?((\d+)?\.?(\d+)[a-z]+|0)/
   const imageRegex =
@@ -308,14 +312,15 @@ export const createEngine = (
     )
   }
 
-  // ops 10-24: required kind, allowed labels, unlabeled behavior
-  // (0 false, 1 true, 2 length-shape, 3 number, 4 image, 5 shadow)
-  const VKIND = [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2]
+  // ops 10-26: required kind, allowed labels (ops 25-26: any but color),
+  // unlabeled behavior
+  // (0 false, 1 true, 2 length-shape, 3 number, 4 image, 5 shadow, 6 mask)
+  const VKIND = [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2]
   const VLABELS =
     "length|number|number weight|family-name|position percentage|length size bg-size|image url|shadow|length|family-name|position percentage|length size bg-size|image url|shadow|number weight"
       .split("|")
       .map((s) => s.split(" "))
-  const VFALL = [2, 3, 1, 0, 0, 0, 4, 5, 0, 0, 0, 0, 0, 1, 1]
+  const VFALL = [2, 3, 1, 0, 0, 0, 4, 5, 0, 0, 0, 0, 0, 1, 1, 6, 1]
 
   const runValidator = (
     op: number,
@@ -324,10 +329,11 @@ export const createEngine = (
     e: number
   ): boolean => {
     if (op >= 10) {
-      if (op >= 25) return vCustom[op - 25](input.slice(s, e))
+      if (op >= 27) return vCustom[op - 27](input.slice(s, e))
       const i = op - 10
       if (aKind !== VKIND[i]) return false
       if (aLabelS >= 0) {
+        if (i >= 15) return !spanEq(input, aLabelS, aLabelE, "color")
         for (const L of VLABELS[i])
           if (spanEq(input, aLabelS, aLabelE, L)) return true
         return false
@@ -339,14 +345,21 @@ export const createEngine = (
           return true
         case 2: {
           const v = input.slice(aValS, aValE)
-          return lengthUnitRegex.test(v) && !colorFunctionRegex.test(v)
+          return (
+            (lengthUnitRegex.test(v) || fontRelativeLengthRegex.test(v)) &&
+            !colorFunctionRegex.test(v)
+          )
         }
         case 3:
           return isNumStr(input.slice(aValS, aValE))
         case 4:
           return imageRegex.test(input.slice(aValS, aValE))
-        default:
+        case 5:
           return shadowRegex.test(input.slice(aValS, aValE))
+        default: {
+          const v = input.slice(aValS, aValE)
+          return maskPositionRegex.test(v) && !colorFunctionRegex.test(v)
+        }
       }
     }
     switch (op) {
@@ -440,6 +453,15 @@ export const createEngine = (
       else if (c === 93) dB--
       else if (c === 40) dP++
       else if (c === 41) dP--
+      else if (c === 92) i++
+      else if (c === 34 || c === 39) {
+        // quoted delimiters neither nest nor separate modifiers
+        while (++i < raw.length) {
+          const q = raw.charCodeAt(i)
+          if (q === 92) i++
+          else if (q === c) break
+        }
+      }
     }
     mods.push(raw.slice(start))
 
@@ -755,6 +777,14 @@ export const createEngine = (
         else if (pc === 93) depthB--
         else if (pc === 40) depthP++
         else if (pc === 41) depthP--
+        else if (pc === 92) p++
+        else if (pc === 34 || pc === 39) {
+          while (++p < te) {
+            const qc = input.charCodeAt(p)
+            if (qc === 92) p++
+            else if (qc === pc) break
+          }
+        }
       }
 
       const modStart = lastColon >= pts ? lastColon + 1 : pts
@@ -763,21 +793,18 @@ export const createEngine = (
       let bs = modStart
       let be = te
       let important = false
-      let prefixShift = 0
       if (be > bs && input.charCodeAt(be - 1) === 33) {
         important = true
         be--
       } else if (be > bs && input.charCodeAt(bs) === 33) {
         important = true
         bs++
-        prefixShift = 1
       }
 
-      // postfix candidate — replicates upstream exactly, including the
-      // prefix-'!' index-shift quirk (end includes '/' when shifted)
+      // postfix candidate (the slash position, as upstream)
       let postfixEnd = -1
       if (lastSlash > modStart) {
-        postfixEnd = lastSlash + prefixShift
+        postfixEnd = lastSlash
         if (postfixEnd >= be) postfixEnd = -1
       }
 

@@ -48,7 +48,7 @@ devDependency.
 3. `pnpm test` — the differential suites verify parity with the new version.
 4. Commit the regenerated files; release.
 
-The default grammar currently includes fixes beyond tailwind-merge 3.7.0.
+The default grammar currently includes fixes beyond tailwind-merge 3.7.3.
 The explicit classification and merge regressions live in
 `packages/conformance/tests/default-config.mjs`. Differential tests use an
 independent tailwind-merge extension in `tests/reference.mjs` for these fixes;
@@ -61,9 +61,8 @@ The Tailwind [4.1](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.1
 that masks, text shadows, overflow wrapping, field sizing, inset shadows,
 logical utilities, scrollbars, and container query variants already have
 coverage. Numeric auto-grid tracks were added in
-[4.3.2](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.2).
-Containment flags use separate groups because Tailwind's independent
-`--tw-contain-*` variables allow `contain-layout contain-paint` to compose.
+[4.3.2](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.2);
+cn keeps the spacing scale for them on top of upstream's numbers.
 
 ## CI gates (all must pass)
 

@@ -197,8 +197,10 @@ const OPS: Record<string, number> = {
   isArbitraryVariableImage: 22,
   isArbitraryVariableShadow: 23,
   isArbitraryVariableWeight: 24,
+  isArbitraryMaskPosition: 25,
+  isArbitraryVariableMaskPosition: 26,
 }
-const CUSTOM_OP_BASE = 25
+const CUSTOM_OP_BASE = 27
 
 interface ValidatorRegistry {
   /** ordered unique validator names (opcode names or generated custom names) */
@@ -409,6 +411,10 @@ export const subsetConfig = (
       else if (c === "]") dB--
       else if (c === "(") dP++
       else if (c === ")") dP--
+      else if (c === "\\") i++
+      else if (c === '"' || c === "'") {
+        while (++i < token.length && token[i] !== c) if (token[i] === "\\") i++
+      }
     }
     let bare = token.slice(lastColon + 1)
     if (bare.endsWith("!")) bare = bare.slice(0, -1)
