@@ -1,4 +1,4 @@
-// Validator predicates with semantics identical to tailwind-merge 3.7.0's
+// Validator predicates with semantics identical to tailwind-merge 3.7.3's
 // src/lib/validators.ts (MIT, Dany Castillo — see README.md). The runtime
 // engine compiles these to span opcodes; these plain-string implementations
 // are used by the compiler's classifier and by custom configs.
@@ -8,8 +8,13 @@ const arbitraryVariableRegex = /^\((?:(\w[\w-]*):)?(.+)\)$/i
 const fractionRegex = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/
 const tshirtUnitRegex = /^(\d+(\.\d+)?)?(xs|sm|md|lg|xl)$/
 const lengthUnitRegex =
-  /\d+(%|px|r?em|[sdl]?v([hwib]|min|max)|pt|pc|in|cm|mm|cap|ch|ex|r?lh|cq(w|h|i|b|min|max))|\b(calc|min|max|clamp)\(.+\)|^0$/
-const colorFunctionRegex = /^(rgba?|hsla?|hwb|(ok)?(lab|lch)|color-mix)\(.+\)$/
+  /\d+(%|px|r?em|[sdl]?v([hwib]|min|max)|pt|pc|in|cm|mm|Q|cap|ch|ex|r?lh|cq(w|h|i|b|min|max))|\b(calc|min|max|clamp)\(.+\)|^--spacing\(.+\)|^0$/
+const fontRelativeLengthRegex =
+  /^[+-]?(?:\d*\.)?\d+(?:[eE][+-]?\d+)?(?:r?ic|r(?:cap|ch|ex))$/
+const colorFunctionRegex =
+  /^(rgba?|hsla?|hwb|(ok)?(lab|lch)|color-mix|color|light-dark|contrast-color|device-cmyk|--alpha)\(.+\)$/i
+const maskPositionRegex =
+  /^(?:_*[+-]?(?:\d|\.\d)|[\w-]+\(|_*(?:inherit|initial|revert(?:-layer)?|unset)_*$)/i
 const shadowRegex =
   /^(inset_)?-?((\d+)?\.?(\d+)[a-z]+|0)_-?((\d+)?\.?(\d+)[a-z]+|0)/
 const imageRegex =
@@ -24,7 +29,10 @@ export const isTshirtSize = (v: string) => tshirtUnitRegex.test(v)
 export const isAny = () => true
 
 const isLengthOnly = (v: string) =>
-  lengthUnitRegex.test(v) && !colorFunctionRegex.test(v)
+  (lengthUnitRegex.test(v) || fontRelativeLengthRegex.test(v)) &&
+  !colorFunctionRegex.test(v)
+const isMaskPosition = (v: string) =>
+  maskPositionRegex.test(v) && !colorFunctionRegex.test(v)
 const isNever = () => false
 const isShadow = (v: string) => shadowRegex.test(v)
 const isImage = (v: string) => imageRegex.test(v)
@@ -76,6 +84,7 @@ const isLabelNumber = (l: string) => l === "number"
 const isLabelFamilyName = (l: string) => l === "family-name"
 const isLabelWeight = (l: string) => l === "number" || l === "weight"
 const isLabelShadow = (l: string) => l === "shadow"
+const isLabelMaskPosition = (l: string) => l !== "color"
 
 export const isArbitrarySize = (v: string) =>
   getIsArbitraryValue(v, isLabelSize, isNever)
@@ -94,6 +103,8 @@ export const isArbitraryImage = (v: string) =>
   getIsArbitraryValue(v, isLabelImage, isImage)
 export const isArbitraryShadow = (v: string) =>
   getIsArbitraryValue(v, isLabelShadow, isShadow)
+export const isArbitraryMaskPosition = (v: string) =>
+  getIsArbitraryValue(v, isLabelMaskPosition, isMaskPosition)
 export const isArbitraryVariable = (v: string) => arbitraryVariableRegex.test(v)
 export const isArbitraryVariableLength = (v: string) =>
   getIsArbitraryVariable(v, isLabelLength)
@@ -109,3 +120,5 @@ export const isArbitraryVariableShadow = (v: string) =>
   getIsArbitraryVariable(v, isLabelShadow, true)
 export const isArbitraryVariableWeight = (v: string) =>
   getIsArbitraryVariable(v, isLabelWeight, true)
+export const isArbitraryVariableMaskPosition = (v: string) =>
+  getIsArbitraryVariable(v, isLabelMaskPosition, true)

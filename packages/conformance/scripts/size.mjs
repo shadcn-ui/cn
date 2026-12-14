@@ -80,7 +80,10 @@ for (const r of rows)
 //      churn front (~180 B: a bucket that keeps missing by identity stops
 //      walking and inserting, and a fresh arg is found by positional hash
 //      plus one string compare; 2213 → 114 ns on cn(base, interpolated),
-//      the css-in-js-bench dyn-translate case, 0.5x → 2.3x tailwind-merge)
+//      the css-in-js-bench dyn-translate case, 0.5x → 2.3x tailwind-merge),
+//      and to 11,350 on 2026-12-14 for tailwind-merge 3.7.3 parity (~300 B:
+//      the re-vendored default tables, the mask-position validators, the
+//      length and color regex updates and quote-aware class parsing)
 const ours = rows[0]
 const cnfast = rows[4]
 let fail = false
@@ -96,13 +99,13 @@ if (ours.gz > cnfast.gz * 1.08) {
   )
   fail = true
 }
-if (ours.gz > 11100) {
-  console.error(`SIZE GATE FAIL (budget): cn ${ours.gz} > 11100`)
+if (ours.gz > 11350) {
+  console.error(`SIZE GATE FAIL (budget): cn ${ours.gz} > 11350`)
   fail = true
 }
 if (fail) process.exit(1)
 console.log(
-  `size gate ok: parse ${ours.min} < ${cnfast.min}; gzip ${ours.gz} (cnfast ${cnfast.gz}, band ${Math.round(cnfast.gz * 1.08)}); budget 11100`
+  `size gate ok: parse ${ours.min} < ${cnfast.min}; gzip ${ours.gz} (cnfast ${cnfast.gz}, band ${Math.round(cnfast.gz * 1.08)}); budget 11350`
 )
 
 // ---------------------------------------------------------------------------

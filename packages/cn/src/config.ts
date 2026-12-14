@@ -77,6 +77,8 @@ export const validators = {
   isArbitraryVariableImage: { $v: "isArbitraryVariableImage" },
   isArbitraryVariableShadow: { $v: "isArbitraryVariableShadow" },
   isArbitraryVariableWeight: { $v: "isArbitraryVariableWeight" },
+  isArbitraryMaskPosition: { $v: "isArbitraryMaskPosition" },
+  isArbitraryVariableMaskPosition: { $v: "isArbitraryVariableMaskPosition" },
 } as const
 
 const isFullConfig = (input: object): input is CnConfig =>

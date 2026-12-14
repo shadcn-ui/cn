@@ -17,13 +17,7 @@ assert.deepEqual(
   Object.keys(config.classGroups)
     .filter((id) => !(id in upstreamGroups))
     .sort(),
-  [
-    "contain",
-    "contain-layout",
-    "contain-paint",
-    "contain-size",
-    "contain-style",
-  ]
+  []
 )
 const classifications = []
 const merges = []
@@ -174,6 +168,18 @@ coexist("bg-gradient-to-r", "bg-[linear-gradient(red,blue)]")
 coexist("bg-gradient-to-r", "bg-[url(/gradient.svg)]")
 coexist("bg-gradient-to-r", "from-red-500")
 
+// Merge fixes from tailwind-merge 3.7.1–3.7.3 (#175).
+replace("h-4 p-2 relative", "sr-only")
+replace("justify-end", "place-content-center")
+replace("decoration-red-500", "decoration-(--x)")
+replace("flex-1", "flex-(--x)")
+replace("line-clamp-2", "line-clamp-[calc(var(--c)/100)]")
+replace("mask-r-from-10%", "mask-x-from-20%")
+replace("data-[label='[']:p-2", "data-[label='[']:p-4")
+group("p", ["data-[label='[']:p-2", 'data-[label="("]:p-2'])
+replace("overflow-visible", "truncate")
+replace("translate-none", "translate-x-2")
+
 // The audited v4 families must retain their specific groups over broad fallbacks.
 const supported = [
   ["text-shadow", "text-shadow-sm", "text-shadow-lg"],
@@ -202,7 +208,7 @@ const supported = [
   ["mask-composite", "mask-add", "mask-intersect"],
   ["mask-image-linear-pos", "mask-linear-45", "mask-linear-90"],
   ["mask-image-radial", "mask-radial-[50%_50%]", "mask-radial-(--mask)"],
-  ["mask-image-radial-shape", "mask-radial-circle", "mask-radial-ellipse"],
+  ["mask-image-radial-shape", "mask-circle", "mask-ellipse"],
   [
     "mask-image-radial-size",
     "mask-radial-closest-side",

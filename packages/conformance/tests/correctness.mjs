@@ -235,6 +235,21 @@ const batteries = {
     "w-huge w-4",
     "p-tiny p-2",
   ],
+  // engine changes from tailwind-merge 3.7.1–3.7.3 (#175)
+  upstream373: [
+    "text-[10Q] text-lg",
+    "text-[2ic] text-lg",
+    "text-[--spacing(4)] text-lg",
+    "text-red-500 text-[--alpha(red/50%)]",
+    "mask-linear-45 mask-linear-[30deg]",
+    "mask-radial-at-top mask-radial-at-(--pos)",
+    "mask-l-from-10% mask-l-from-[20px]",
+    "mask-l-from-red-500 mask-l-from-[20px]",
+    "data-[label='[']:p-2 data-[label='[']:p-4",
+    "hover:data-[x='a]b']:p-1 hover:data-[x='a]b']:p-2",
+    "!leading-6 !text-lg/7",
+    "!text-lg/7 !text-sm",
+  ],
 }
 for (const cases of Object.values(batteries)) for (const c of cases) check(c)
 

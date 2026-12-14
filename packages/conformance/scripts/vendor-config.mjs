@@ -58,32 +58,8 @@ const vendored = {
   postfixLookupClassGroups: config.postfixLookupClassGroups ?? [],
 }
 
-// Additions to tailwind-merge 3.7.0's grammar. Keep these here so vendoring
+// Additions to tailwind-merge 3.7.3's grammar. Keep these here so vendoring
 // and the generated-file freshness check reproduce cn's default config.
-vendored.classGroups.contain = [
-  {
-    contain: [
-      "none",
-      "content",
-      "strict",
-      { $v: "isArbitraryVariable" },
-      { $v: "isArbitraryValue" },
-    ],
-  },
-]
-vendored.classGroups["contain-size"] = [{ contain: ["size", "inline-size"] }]
-vendored.classGroups["contain-layout"] = ["contain-layout"]
-vendored.classGroups["contain-paint"] = ["contain-paint"]
-vendored.classGroups["contain-style"] = ["contain-style"]
-vendored.conflictingClassGroups.contain = [
-  "contain-size",
-  "contain-layout",
-  "contain-paint",
-  "contain-style",
-]
-for (const group of vendored.conflictingClassGroups.contain) {
-  vendored.conflictingClassGroups[group] = ["contain"]
-}
 for (const prefix of ["auto-cols", "auto-rows"]) {
   vendored.classGroups[prefix].push({ [prefix]: [{ $t: "spacing" }] })
 }
