@@ -477,11 +477,15 @@ export const build = async (
  * `changed(file)` is for watchers: it rebuilds only when the file is inside
  * the content globs and uses a class group the last build dropped.
  * Deleted files never need a rebuild, since a subset fitted to more classes
- * is still correct. A stylesheet that feeds the theme always rebuilds. With
- * `full` or `tokens` the tables don't depend on sources, so nothing else does.
+ * is still correct. A stylesheet that feeds the theme, or the configured
+ * `tokens` or `safelist` file (unless `full` is set), always rebuilds. With
+ * `full` or `tokens` the tables don't depend on content sources, so nothing
+ * else does.
  */
 export const createBuilder = (options: Parameters<typeof build>[0] = {}) => {
   const cwd = options.cwd ?? process.cwd()
+  const tokensPath = options.tokens ? resolve(cwd, options.tokens) : null
+  const safelistPath = options.safelist ? resolve(cwd, options.safelist) : null
   const matches = createContentMatcher(
     options.content?.length ? options.content : DEFAULT_CONTENT,
     cwd
@@ -531,7 +535,9 @@ export const createBuilder = (options: Parameters<typeof build>[0] = {}) => {
     if (!last) return run()
     const abs = resolve(cwd, file)
     if (isThemeSource(abs)) return run()
-    if (options.full || options.tokens) return last
+    if (options.full) return last
+    if (abs === tokensPath || abs === safelistPath) return run()
+    if (options.tokens) return last
     if (abs === last.outPath || !matches(abs)) return last
     let text
     try {

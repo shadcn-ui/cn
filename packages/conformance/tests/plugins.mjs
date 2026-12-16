@@ -165,6 +165,142 @@ try {
     expect("builder-throws", message.includes("no files matched"), message)
   }
 
+  // ---- builder: tokens and safelist invalidation ----------------------------
+  {
+    const dir = project("builder-inputs")
+    dirs.push(dir)
+
+    const tokensFile = join(dir, "tokens.txt")
+    const tokensOut = join(dir, "tokens-out.mjs")
+    writeFileSync(tokensFile, "px-4 py-2\n")
+    const tokensBuilder = createBuilder({
+      cwd: dir,
+      content: ["src/**/*.{ts,tsx}"],
+      tokens: "tokens.txt",
+      out: "tokens-out.mjs",
+    })
+    const t1 = await tokensBuilder.run()
+    const mergeT1 = await load(tokensOut)
+    expect(
+      "builder-tokens-initial-subset",
+      mergeT1("list-disc list-none") === "list-disc list-none"
+    )
+
+    // Unrelated files do not trigger a rebuild when tokens is configured.
+    writeFileSync(
+      join(dir, "src", "Ignored.tsx"),
+      `export const X = () => <ul className={cn("list-disc")} />`
+    )
+    writeFileSync(join(dir, "README.md"), "list-disc\n")
+    expect(
+      "builder-tokens-ignores-content",
+      (await tokensBuilder.changed(join(dir, "src", "Ignored.tsx"))) === t1
+    )
+    expect(
+      "builder-tokens-ignores-unrelated",
+      (await tokensBuilder.changed("README.md")) === t1
+    )
+
+    // Relative path to tokens file outside content globs triggers rebuild.
+    writeFileSync(tokensFile, "px-4 py-2 list-disc\n")
+    const t2 = await tokensBuilder.changed("tokens.txt")
+    expect("builder-tokens-rebuilds-rel", t2 !== t1 && t2.changed)
+    const mergeT2 = await load(tokensOut)
+    expect(
+      "builder-tokens-new-group-rel",
+      mergeT2("list-disc list-none") === reference("list-disc list-none")
+    )
+
+    // Absolute path to tokens file triggers rebuild.
+    writeFileSync(tokensFile, "px-4 py-2 list-disc columns-2\n")
+    const t3 = await tokensBuilder.changed(tokensFile)
+    expect("builder-tokens-rebuilds-abs", t3 !== t2 && t3.changed)
+    const mergeT3 = await load(tokensOut)
+    expect(
+      "builder-tokens-new-group-abs",
+      mergeT3("columns-2 columns-3") === reference("columns-2 columns-3")
+    )
+
+    // Unchanged generated output leaves the file untouched.
+    const tMtime = statSync(tokensOut).mtimeMs
+    writeFileSync(tokensFile, "px-4 py-2 list-disc columns-2 px-2\n")
+    const t4 = await tokensBuilder.changed("tokens.txt")
+    expect("builder-tokens-unchanged", t4.changed === false)
+    expect(
+      "builder-tokens-unchanged-file",
+      statSync(tokensOut).mtimeMs === tMtime
+    )
+
+    // Safelist file outside content globs (configured as absolute path).
+    const safelistFile = join(dir, "safelist.txt")
+    const safelistOut = join(dir, "safelist-out.mjs")
+    writeFileSync(safelistFile, "px-4\n")
+    const safelistBuilder = createBuilder({
+      cwd: dir,
+      content: ["src/**/*.{ts,tsx}"],
+      safelist: safelistFile,
+      out: "safelist-out.mjs",
+    })
+    const s1 = await safelistBuilder.run()
+    const mergeS1 = await load(safelistOut)
+    expect(
+      "builder-safelist-initial-subset",
+      mergeS1("float-left float-right") === "float-left float-right"
+    )
+    expect(
+      "builder-safelist-ignores-unrelated",
+      (await safelistBuilder.changed("README.md")) === s1
+    )
+
+    // Relative changed() path matches absolute options.safelist.
+    writeFileSync(safelistFile, "px-4 float-left\n")
+    const s2 = await safelistBuilder.changed("safelist.txt")
+    expect("builder-safelist-rebuilds-rel", s2 !== s1 && s2.changed)
+    const mergeS2 = await load(safelistOut)
+    expect(
+      "builder-safelist-new-group-rel",
+      mergeS2("float-left float-right") === reference("float-left float-right")
+    )
+
+    // Absolute changed() path also triggers rebuild.
+    writeFileSync(safelistFile, "px-4 float-left clear-left\n")
+    const s3 = await safelistBuilder.changed(safelistFile)
+    expect("builder-safelist-rebuilds-abs", s3 !== s2 && s3.changed)
+    const mergeS3 = await load(safelistOut)
+    expect(
+      "builder-safelist-new-group-abs",
+      mergeS3("clear-left clear-right") === reference("clear-left clear-right")
+    )
+
+    // Unchanged generated output leaves the file untouched.
+    const sMtime = statSync(safelistOut).mtimeMs
+    writeFileSync(safelistFile, "px-4 float-left clear-left px-2\n")
+    const s4 = await safelistBuilder.changed("safelist.txt")
+    expect("builder-safelist-unchanged", s4.changed === false)
+    expect(
+      "builder-safelist-unchanged-file",
+      statSync(safelistOut).mtimeMs === sMtime
+    )
+
+    // With full: true, tokens and safelist changes do not rebuild.
+    const fullInputs = createBuilder({
+      cwd: dir,
+      full: true,
+      tokens: "tokens.txt",
+      safelist: "safelist.txt",
+      out: "full-inputs.mjs",
+    })
+    const fi1 = await fullInputs.run()
+    expect(
+      "builder-full-ignores-tokens",
+      (await fullInputs.changed("tokens.txt")) === fi1
+    )
+    expect(
+      "builder-full-ignores-safelist",
+      (await fullInputs.changed(safelistFile)) === fi1
+    )
+  }
+
   // ---- vite plugin hooks ------------------------------------------------------
   {
     const dir = project("vite")
